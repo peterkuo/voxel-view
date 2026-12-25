@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f1ea">
+  <meta name="description" content="Voxel View — an offline 5×5×5 wooden block builder with live top, front, and right orthographic projections.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Voxel View">
+  <meta property="og:description" content="Build 5×5×5 wooden blocks and match live top, front, and right projections offline. Share custom puzzles via URL hash.">
+  <title>Voxel View</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./levels.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="errorNotice">Something went wrong. You can reload or reset saved preferences.</span>
+    <div class="error-actions">
+      <button id="errorReload" type="button" data-text="errorReload">Reload</button>
+      <button id="errorReset" type="button" data-text="errorReset">Reset data</button>
+    </div>
+  </div>
+
+  <main>
+    <header class="app-header">
+      <div class="brand-group">
+        <h1 data-text="appTitle">Voxel View</h1>
+        <small class="version-meta" dir="ltr"><span id="version">v001</span><span class="beta-tag"> · Beta</span><span class="byline"> by TaiOne</span></small>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="top-bar">
+      <div class="mode-switch" role="tablist" aria-label="Mode">
+        <button id="modeChallenge" type="button" role="tab" aria-selected="true" data-text="modeChallenge">Levels</button>
+        <button id="modeFree" type="button" role="tab" aria-selected="false" data-text="modeFree">Free build</button>
+      </div>
+
+      <div id="levelNav" class="level-nav" dir="ltr">
+        <button id="prevLevel" type="button" class="icon-btn" aria-label="Previous level">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <button id="chooseLevel" type="button" class="level-pill" aria-haspopup="dialog">
+          <span id="levelLabel">01 / 12</span>
+        </button>
+        <button id="nextLevel" type="button" class="icon-btn" aria-label="Next level">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+
+      <span id="customBadge" class="custom-badge" data-text="customPuzzle" hidden>Shared puzzle</span>
+
+      <button id="shareBtn" type="button" class="share-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0l-4 4m4-4l4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+        <span data-text="share">Share</span>
+      </button>
+    </div>
+
+    <div class="workspace">
+      <section class="stage-panel" aria-label="3D Builder">
+        <div class="canvas-frame" id="canvasFrame">
+          <canvas id="isoCanvas" role="img" aria-label="5×5×5 isometric wooden block grid"></canvas>
+          <div class="tray-hint-bar" aria-live="polite">
+            <span class="block-counter"><span data-text="blocksCount">Blocks</span> <strong id="blockCount" dir="ltr">0</strong></span>
+            <span id="solvedStrip" class="solved-strip" hidden>
+              <span class="gold-dot" aria-hidden="true"></span>
+              <span data-text="solvedTitle">All 3 views match</span>
+              <button id="solvedNext" type="button" class="next-pill" data-text="nextAction">Next</button>
+            </span>
+          </div>
+        </div>
+
+        <div class="tool-bar" role="toolbar" aria-label="Tools">
+          <div class="tool-group primary-tools">
+            <button id="toolAdd" type="button" class="tool-btn active" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <span data-text="toolAdd">Add</span>
+            </button>
+            <button id="toolRemove" type="button" class="tool-btn" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+              <span data-text="toolRemove">Remove</span>
+            </button>
+          </div>
+
+          <div class="tool-group rotate-tools" dir="ltr">
+            <button id="rotateLeft" type="button" class="icon-btn" aria-label="Rotate left 90°">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>
+            </button>
+            <button id="resetView" type="button" class="reset-view-btn" data-text="resetView">Front view</button>
+            <button id="rotateRight" type="button" class="icon-btn" aria-label="Rotate right 90°">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h2"/></svg>
+            </button>
+          </div>
+
+          <div class="tool-group utility-tools">
+            <button id="undoBtn" type="button" class="ghost-btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+              <span data-text="undo">Undo</span>
+            </button>
+            <button id="hintBtn" type="button" class="ghost-btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="5"/><path d="M10 17h4M10.5 20h3"/></svg>
+              <span data-text="hint">Hint</span>
+            </button>
+            <button id="clearBtn" type="button" class="ghost-btn danger-btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2m-8 0l1 12h8l1-12"/></svg>
+              <span data-text="clear">Clear</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="views-panel" aria-label="Orthographic projections">
+        <div class="views-grid" id="viewsGrid">
+          <div class="view-card view-top" id="cardTop">
+            <div class="view-head">
+              <span data-text="topView">Top</span>
+              <span class="match-mark" id="markTop" aria-hidden="true"></span>
+            </div>
+            <svg id="svgTop" class="proj-svg" viewBox="0 0 100 100" role="img" aria-label="Top view"></svg>
+          </div>
+
+          <div class="draft-meta" id="draftMeta">
+            <div class="progress-summary">
+              <span data-text="solvedCount">Solved</span>
+              <strong id="solvedProgress" dir="ltr">0 / 12</strong>
+            </div>
+            <div class="match-legend" id="matchLegend">
+              <span class="legend-chip"><i class="sw-match"></i><span data-text="matchedLabel">Matched</span></span>
+            </div>
+          </div>
+
+          <div class="view-card view-front" id="cardFront">
+            <div class="view-head">
+              <span data-text="frontView">Front</span>
+              <span class="match-mark" id="markFront" aria-hidden="true"></span>
+            </div>
+            <svg id="svgFront" class="proj-svg" viewBox="0 0 100 100" role="img" aria-label="Front view"></svg>
+          </div>
+
+          <div class="view-card view-right" id="cardRight">
+            <div class="view-head">
+              <span data-text="rightView">Right</span>
+              <span class="match-mark" id="markRight" aria-hidden="true"></span>
+            </div>
+            <svg id="svgRight" class="proj-svg" viewBox="0 0 100 100" role="img" aria-label="Right view"></svg>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="levelDialog" aria-labelledby="levelDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="levelDialogTitle" data-text="chooseLevel">Choose level</h2>
+      <button id="closeLevels" type="submit" aria-label="Close">×</button>
+    </form>
+    <div id="levelGrid" class="level-grid"></div>
+  </dialog>
+
+  <dialog id="shareDialog" aria-labelledby="shareDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="shareDialogTitle" data-text="share">Share</h2>
+      <button id="closeShare" type="submit" aria-label="Close">×</button>
+    </form>
+    <p data-text="shareFallback">Copy this puzzle link:</p>
+    <input id="shareInput" type="text" readonly class="share-input" dir="ltr" aria-label="Puzzle link">
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="helpTitle">How to play</h2>
+      <button id="close" type="submit" aria-label="Close">×</button>
+    </form>
+    <div id="helpSteps" class="help-steps"></div>
+    <section class="prefs-section">
+      <h3 data-text="prefsTitle">Preferences</h3>
+      <label class="pref-row">
+        <span data-text="soundLabel">Wooden block sound</span>
+        <input id="soundToggle" type="checkbox" checked>
+      </label>
+      <label class="pref-row">
+        <span data-text="guideLabel">Show target outline</span>
+        <input id="guideToggle" type="checkbox" checked>
+      </label>
+    </section>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="voxel-view.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=voxel-view&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>
