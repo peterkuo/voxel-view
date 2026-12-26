@@ -31,8 +31,27 @@ let appState = {
   solvedLevels: [],
   sound: true,
   guide: true,
-  lastLevel: 1
+  lastLevel: 1,
+  freeDraft: []
 };
+
+function sanitizeBlocks(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    if (!Array.isArray(item) || item.length !== 3) continue;
+    const [x, y, z] = item;
+    if (!Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(z)) continue;
+    if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE || z < 0 || z >= GRID_SIZE) continue;
+    const key = `${x},${y},${z}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push([x, y, z]);
+    if (out.length >= TOTAL_CELLS) break;
+  }
+  return out;
+}
 
 function loadState() {
   try {
@@ -49,6 +68,9 @@ function loadState() {
     if (typeof parsed.guide === 'boolean') appState.guide = parsed.guide;
     if (Number.isInteger(parsed.lastLevel) && parsed.lastLevel >= 1 && parsed.lastLevel <= LEVELS.length) {
       appState.lastLevel = parsed.lastLevel;
+    }
+    if (Array.isArray(parsed.freeDraft)) {
+      appState.freeDraft = sanitizeBlocks(parsed.freeDraft);
     }
   } catch {
     // Gracefully fall back to defaults on corrupt data.
@@ -71,6 +93,11 @@ let levelIndex = Math.max(0, Math.min(LEVELS.length - 1, appState.lastLevel - 1)
 let customTargetBlocks = null;
 let voxels = new Uint8Array(GRID_SIZE * GRID_SIZE * GRID_SIZE);
 let undoStack = [];
+const levelDrafts = new Map();
+let freeDraftState = {
+  voxels: blocksToVoxels(appState.freeDraft),
+  undoStack: []
+};
 let tool = 'add'; // 'add' | 'remove'
 let yaw = 0;
 let targetYaw = 0;
@@ -198,6 +225,48 @@ function playSolvedChime() {
 }
 
 // Voxel helpers
+function blocksToVoxels(list) {
+  const arr = new Uint8Array(GRID_SIZE * GRID_SIZE * GRID_SIZE);
+  if (list) {
+    for (const [x, y, z] of list) {
+      if (inBounds(x, y, z)) arr[blockIndex(x, y, z)] = 1;
+    }
+  }
+  return arr;
+}
+
+function voxelsCount(arr) {
+  let n = 0;
+  for (let i = 0; i < arr.length; i++) n += arr[i];
+  return n;
+}
+
+function saveCurrentDraft() {
+  if (mode === 'free') {
+    freeDraftState = {
+      voxels: new Uint8Array(voxels),
+      undoStack: undoStack.map(s => new Uint8Array(s))
+    };
+    appState.freeDraft = getBlocks();
+    saveState();
+  } else if (mode === 'challenge') {
+    levelDrafts.set(levelIndex, {
+      voxels: new Uint8Array(voxels),
+      undoStack: undoStack.map(s => new Uint8Array(s))
+    });
+  }
+}
+
+function syncFreeDraft() {
+  if (mode !== 'free') return;
+  freeDraftState = {
+    voxels: new Uint8Array(voxels),
+    undoStack: undoStack.map(s => new Uint8Array(s))
+  };
+  appState.freeDraft = getBlocks();
+  saveState();
+}
+
 function getBlocks() {
   const list = [];
   for (let i = 0; i < voxels.length; i++) {
@@ -245,13 +314,25 @@ function getTargetBlocks() {
   return null;
 }
 
-// Toast (never shifts layout)
+// Toast (Top Layer popover when supported, never shifts layout)
 function showToast(text) {
   const node = el('toast');
   node.textContent = text;
   node.hidden = false;
+  try {
+    if (typeof node.showPopover === 'function' && !node.matches(':popover-open')) {
+      node.showPopover();
+    }
+  } catch {}
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { node.hidden = true; }, 1900);
+  toastTimer = setTimeout(() => {
+    try {
+      if (typeof node.hidePopover === 'function' && node.matches(':popover-open')) {
+        node.hidePopover();
+      }
+    } catch {}
+    node.hidden = true;
+  }, 2100);
 }
 
 // Translation & R034 bold-keyed help
@@ -300,6 +381,7 @@ function translate() {
     ['prevLevel', 'prevLevel'],
     ['nextLevel', 'nextLevel'],
     ['rotateLeft', 'rotateLeft'],
+    ['resetView', 'resetView'],
     ['rotateRight', 'rotateRight'],
     ['isoCanvas', 'canvasLabel'],
     ['svgTop', 'topView'],
@@ -309,6 +391,8 @@ function translate() {
     const node = el(id);
     if (node) node.setAttribute('aria-label', t[key]);
   }
+  const resetBtn = el('resetView');
+  if (resetBtn) resetBtn.title = t.resetView;
   for (const node of document.querySelectorAll('[data-text]')) {
     const key = node.dataset.text;
     if (t[key]) node.textContent = t[key];
@@ -341,7 +425,6 @@ window.addEventListener('languagechange', () => { if (!langChoice) translate(); 
 // Projections SVG rendering
 function drawProjectionSVG(svgId, current, target, isMatched) {
   const svg = el(svgId);
-  const parts = [];
   const ns = SVG_NS;
   svg.replaceChildren();
 
@@ -394,6 +477,29 @@ function drawProjectionSVG(svgId, current, target, isMatched) {
         continue;
       }
 
+      if (!appState.guide) {
+        // Blind-check mode: always keep the target silhouette visible, and draw player blocks neutrally without right/wrong colors.
+        if (hasTgt) {
+          svg.append(mk('rect', {
+            x, y, width: s, height: s, rx: 2.2,
+            fill: isMatched ? '#7a5a38' : 'rgba(110, 79, 50, 0.14)',
+            stroke: isMatched ? '#d4a234' : '#8a6f52',
+            'stroke-width': isMatched ? 1.2 : 1.2,
+            'stroke-dasharray': isMatched ? '' : '3.2 2.2'
+          }));
+        }
+        if (hasCurr && !isMatched) {
+          const inset = 2.4;
+          svg.append(mk('rect', {
+            x: x + inset, y: y + inset, width: s - inset * 2, height: s - inset * 2, rx: 1.8,
+            fill: 'rgba(184, 142, 94, 0.86)',
+            stroke: '#6e4f32',
+            'stroke-width': 0.9
+          }));
+        }
+        continue;
+      }
+
       if (hasCurr && hasTgt) {
         svg.append(mk('rect', {
           x, y, width: s, height: s, rx: 2.2,
@@ -402,15 +508,13 @@ function drawProjectionSVG(svgId, current, target, isMatched) {
           'stroke-width': isMatched ? 1.2 : 0.8
         }));
       } else if (!hasCurr && hasTgt) {
-        if (appState.guide) {
-          svg.append(mk('rect', {
-            x, y, width: s, height: s, rx: 2.2,
-            fill: 'rgba(110, 79, 50, 0.12)',
-            stroke: '#8a6f52',
-            'stroke-width': 1.2,
-            'stroke-dasharray': '3.2 2.2'
-          }));
-        }
+        svg.append(mk('rect', {
+          x, y, width: s, height: s, rx: 2.2,
+          fill: 'rgba(110, 79, 50, 0.12)',
+          stroke: '#8a6f52',
+          'stroke-width': 1.2,
+          'stroke-dasharray': '3.2 2.2'
+        }));
       } else if (hasCurr && !hasTgt) {
         svg.append(mk('rect', {
           x, y, width: s, height: s, rx: 2.2,
@@ -425,7 +529,6 @@ function drawProjectionSVG(svgId, current, target, isMatched) {
       }
     }
   }
-  return parts;
 }
 
 function updateUI() {
@@ -473,6 +576,7 @@ function updateUI() {
   el('hintBtn').hidden = mode === 'free';
   el('solvedStrip').hidden = !allOk;
   el('solvedNext').hidden = !(mode === 'challenge' && levelIndex < LEVELS.length - 1) && mode !== 'custom';
+  el('solvedNext').textContent = tr(mode === 'custom' ? 'backToLevels' : 'nextAction');
 
   const pad2 = n => String(n).padStart(2, '0');
   el('levelLabel').textContent = `${pad2(levelIndex + 1)} / ${pad2(LEVELS.length)}`;
@@ -913,6 +1017,7 @@ function handleTapAt(clientX, clientY, forceRemove) {
       hintBlock = null;
     }
     playWoodTap('add', ny);
+    syncFreeDraft();
     updateUI();
     renderCanvas();
   } else if (hit.type === 'block') {
@@ -920,6 +1025,7 @@ function handleTapAt(clientX, clientY, forceRemove) {
     pushUndo();
     voxels[blockIndex(hit.x, hit.y, hit.z)] = 0;
     playWoodTap('remove', hit.y);
+    syncFreeDraft();
     updateUI();
     renderCanvas();
   }
@@ -939,17 +1045,28 @@ canvas.addEventListener('pointercancel', () => { dragState = null; });
 canvas.addEventListener('pointerleave', () => { hoverTarget = null; renderCanvas(); });
 canvas.addEventListener('contextmenu', e => {
   e.preventDefault();
+  dragState = null;
   handleTapAt(e.clientX, e.clientY, true);
 });
 
 // Mode, level & action wiring
 function loadLevel(idx, keepHashClean = true) {
+  saveCurrentDraft();
   mode = 'challenge';
   levelIndex = Math.max(0, Math.min(LEVELS.length - 1, idx));
   customTargetBlocks = null;
   appState.lastLevel = levelIndex + 1;
   saveState();
-  setBlocks([], true);
+  const saved = levelDrafts.get(levelIndex);
+  if (saved) {
+    voxels = new Uint8Array(saved.voxels);
+    undoStack = saved.undoStack.map(s => new Uint8Array(s));
+    hintBlock = null;
+    solvedCelebrated = false;
+    el('undoBtn').disabled = undoStack.length === 0;
+  } else {
+    setBlocks([], true);
+  }
   if (keepHashClean && location.protocol !== 'file:' && location.hash) {
     history.replaceState(null, '', location.pathname + location.search);
   }
@@ -958,10 +1075,20 @@ function loadLevel(idx, keepHashClean = true) {
 }
 
 function enterFreeMode() {
+  if (mode === 'free') return;
+  saveCurrentDraft();
+  const carryBlocks = countBlocks() > 0 && voxelsCount(freeDraftState.voxels) === 0;
   mode = 'free';
   customTargetBlocks = null;
   hintBlock = null;
   solvedCelebrated = false;
+  if (!carryBlocks) {
+    voxels = new Uint8Array(freeDraftState.voxels);
+    undoStack = freeDraftState.undoStack.map(s => new Uint8Array(s));
+    el('undoBtn').disabled = undoStack.length === 0;
+  } else {
+    syncFreeDraft();
+  }
   if (location.protocol !== 'file:') {
     history.replaceState(null, '', location.pathname + location.search + '#mode=free');
   }
@@ -969,12 +1096,15 @@ function enterFreeMode() {
   renderCanvas();
 }
 
-el('modeChallenge').onclick = () => loadLevel(levelIndex, true);
+el('modeChallenge').onclick = () => {
+  if (mode === 'challenge') return;
+  loadLevel(levelIndex, true);
+};
 el('modeFree').onclick = () => enterFreeMode();
 el('prevLevel').onclick = () => { if (levelIndex > 0) loadLevel(levelIndex - 1); };
 el('nextLevel').onclick = () => { if (levelIndex < LEVELS.length - 1) loadLevel(levelIndex + 1); };
 el('solvedNext').onclick = () => {
-  if (mode === 'custom') loadLevel(0, true);
+  if (mode === 'custom') loadLevel(Math.max(0, Math.min(LEVELS.length - 1, appState.lastLevel - 1)), true);
   else if (levelIndex < LEVELS.length - 1) loadLevel(levelIndex + 1);
 };
 
@@ -1014,6 +1144,8 @@ el('toolRemove').onclick = () => setTool('remove');
 el('rotateLeft').onclick = () => rotateBy(-Math.PI / 2);
 el('rotateRight').onclick = () => rotateBy(Math.PI / 2);
 el('resetView').onclick = () => {
+  const twoPi = Math.PI * 2;
+  yaw = ((yaw + Math.PI) % twoPi + twoPi) % twoPi - Math.PI;
   targetYaw = 0;
   playWoodTap('turn');
   animateYaw();
@@ -1024,6 +1156,7 @@ el('undoBtn').onclick = () => {
   voxels = undoStack.pop();
   hintBlock = null;
   playWoodTap('undo');
+  syncFreeDraft();
   updateUI();
   renderCanvas();
 };
@@ -1052,37 +1185,40 @@ el('clearBtn').onclick = () => {
   hintBlock = null;
   solvedCelebrated = false;
   playWoodTap('remove');
+  syncFreeDraft();
   showToast(tr('clearConfirmHint'));
   updateUI();
   renderCanvas();
 };
 
-// Share URL Hash (#p=<22-char base64url>)
-function buildShareUrl() {
-  const blocks = mode === 'free' || countBlocks() > 0 ? getBlocks() : getTargetBlocks();
-  if (!blocks || !blocks.length) return null;
-  const code = encodeVoxels(blocks);
+// Share URL Hash: #level=N in Levels mode, #p=<22-char base64url> in Free/Shared puzzle mode
+function buildSharePayload() {
   const base = location.protocol === 'file:'
     ? 'https://peterkuo.github.io/voxel-view/'
     : (location.origin + location.pathname);
-  return `${base}#p=${code}`;
+  if (mode === 'challenge') {
+    return { url: `${base}#level=${levelIndex + 1}`, toastKey: 'shareLevelCopied' };
+  }
+  const blocks = mode === 'custom' ? customTargetBlocks : getBlocks();
+  if (!blocks || !blocks.length) return null;
+  return { url: `${base}#p=${encodeVoxels(blocks)}`, toastKey: 'shareCopied' };
 }
 
 el('shareBtn').onclick = async () => {
-  const url = buildShareUrl();
-  if (!url) {
+  const payload = buildSharePayload();
+  if (!payload) {
     showToast(tr('shareEmpty'));
     return;
   }
   if (navigator.clipboard && navigator.clipboard.writeText && location.protocol !== 'file:') {
     try {
-      await navigator.clipboard.writeText(url).catch(() => { throw Error('clipboard-denied'); });
-      showToast(tr('shareCopied'));
+      await navigator.clipboard.writeText(payload.url).catch(() => { throw Error('clipboard-denied'); });
+      showToast(tr(payload.toastKey));
       return;
     } catch {}
   }
   const input = el('shareInput');
-  input.value = url;
+  input.value = payload.url;
   el('shareDialog').showModal();
   input.focus();
   input.select();
@@ -1145,7 +1281,11 @@ function applyHash() {
   if (params.get('mode') === 'free') {
     mode = 'free';
     customTargetBlocks = null;
-    setBlocks([], true);
+    voxels = new Uint8Array(freeDraftState.voxels);
+    undoStack = freeDraftState.undoStack.map(s => new Uint8Array(s));
+    hintBlock = null;
+    solvedCelebrated = false;
+    el('undoBtn').disabled = undoStack.length === 0;
     updateUI();
     renderCanvas();
     return true;

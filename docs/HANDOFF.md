@@ -9,7 +9,7 @@
 - 專案例外／暫緩：`v001 · Beta` 階段待真實裝置實測與 Persona QA 畢業考後再移除 `Beta` 標記轉正。
 
 ## 預覽編號與正式版
-- 目前版本：`v001`（畫面顯示 `v001 · Beta by TaiOne`，`version.js` 為 `const RELEASE = 'v001';`）。
+- 目前版本：`v002`（畫面顯示 `v002 · Beta by TaiOne`，`version.js` 為 `const RELEASE = 'v002';`）。
 - 離線單檔：`offline.html` 已由 `node tools/prepare-preview.mjs` 建置並與來源同步。
 
 ## 檔案分工與資料保存
@@ -44,11 +44,12 @@ node tools/publish-app.mjs voxel-view --publish --queue
 ```
 
 ## 已測項目與結果、實機待測項目
-- `node tools/prepare-preview.mjs`：`Preview v001`，`offline.html` 已同步產生。
-- `node --test tools/verify.mjs`：19 / 19 通過（18 語系完整度與主語言回退、離線單檔一致性、R042 `moreApps` 與 `#feedback` 白名單、SW 雙軌快取隔離、GoatCounter 隱私隔離、歷史版本封存安全檢查、`preview.mjs` 放行清單、孤兒控件檢查、12 關卡座標與 125-bit Base64URL 往返驗證）。
-- `node tools/stability-lint.mjs voxel-view`：`PASS 0 error(s), 0 warn(s)`。
-- `node tools/stability-smoke.mjs voxel-view`：`PASS 5/5 gates`。
-- 無頭 Edge CDP 端對端驗證與截圖目檢（桌機 1280×800、手機直向 390×844、手機橫向 844×390、`de` 最長字、`ar` RTL、`file://offline.html`）：0 `console.error` / 0 `pageerror`、無水平溢位；實測關卡 1 單指點擊重合泛金線與推進至第 2 關、提示虛線塊、90° 旋轉與回正、自由創作加塊／清空／復原、`#p=` 分享謎題往返與無效雜湊回退。目檢後已修正 ResizeObserver loop 誤觸錯誤橫幅、桌面卡片比例、底盤「前／右」標記間距與手機直向單屏排版。
+- `v002`（2026-12-26 依 `docs/REVIEW.md` 修繕 Top 3 與關鍵 Bug）：
+  - **Top 1（盲測破洞與圖例）**：修正 `drawProjectionSVG()`，關掉 `#guideToggle`（「顯示比對提示」）時不再把目標題型變空白，改為永遠保留目標輪廓、僅隱藏對錯色彩提示；並於 `#matchLegend` 補齊「缺塊（虛線）」與「多餘（紅斜線）」圖例及 18 語系文案，清除死變數 `parts`。
+  - **Top 2（草稿防清空與互動邊界）**：新增 `freeDraft`（本機持久化）與分關 `levelDrafts` 草稿保留，切換 `Levels` / `Free build` 或切關不再清空作品與 Undo 堆疊；`contextmenu` 補設 `dragState = null` 避免觸控長按刪除後被 `pointerup` 加回；`#resetView` 先正規化 `yaw` 至 `[-π, π]` 就近回正；`custom` 過關 `#solvedNext` 改顯示「回到關卡」並返回 `lastLevel`。
+  - **Top 3（底部工具列瘦身、分享分流與規範對齊）**：`#resetView` 改為精簡 44px 圖示鍵防止窄螢幕折行；`#clearBtn` 改為非等寬靠邊次要樣式與 `Undo` / `Hint` 拉開防誤觸；`#shareBtn` 在 `Levels` 分享 `#level=N`、在 `Free build` / 分享謎題分享 `#p=...` 並區分複製提示；`#toast` 升級支援 Top Layer `popover="manual"`（R098）；手機互動鍵統一達 44px 熱區（R100）。
+  - 驗證結果：`node tools/prepare-preview.mjs`（`Preview v002`）、`node --test tools/verify.mjs`（19 / 19 通過）、`node tools/stability-lint.mjs voxel-view`（`PASS 0 error(s), 0 warn(s)`）、`node tools/stability-smoke.mjs voxel-view`（`PASS 5/5 gates`）。
+- `v001` 初版驗證：無頭 Edge CDP 端對端驗證與截圖目檢（桌機 1280×800、手機直向 390×844、手機橫向 844×390、`de` 最長字、`ar` RTL、`file://offline.html`）均 0 錯、無水平溢位。
 - 實機待測項目：iPhone / iPad Safari 瀏覽器與加入主畫面獨立模式（直橫向安全區、頂端清晰度、觸控拖曳旋轉與單指點擊手感）、Android Chrome 安裝與手勢區、實機 WebAudio 音量與靜音切換。
 
 ## 已知限制與下一步

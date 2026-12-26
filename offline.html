@@ -373,8 +373,8 @@ button svg {
 .reset-view-btn {
   background: var(--surface);
   border-color: var(--line);
-  font-size: 0.9rem;
-  padding-inline: 12px;
+  width: var(--tap-min);
+  padding: 0;
 }
 .ghost-btn {
   background: var(--surface-alt);
@@ -382,7 +382,13 @@ button svg {
   padding-inline: 12px;
 }
 .ghost-btn[hidden] { display: none; }
-.danger-btn:hover { background: #eadbd4; color: #6f2d1e; }
+.danger-btn {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink-soft);
+  margin-inline-start: auto;
+}
+.danger-btn:hover { background: #eadbd4; border-color: #d4a698; color: #6f2d1e; }
 
 /* Right Panel: 3 Orthographic Projections (Standard 2x2 Drafting Layout) */
 .views-panel {
@@ -490,17 +496,38 @@ button svg {
   border-radius: 3px;
   background: var(--wood-match);
   border: 1.5px solid var(--gold);
+  flex-shrink: 0;
+}
+.sw-missing {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: rgba(110, 79, 50, 0.12);
+  border: 1.5px dashed #8a6f52;
+  flex-shrink: 0;
+}
+.sw-extra {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background:
+    linear-gradient(45deg, transparent 42%, #b2563d 42%, #b2563d 58%, transparent 58%),
+    rgba(178, 86, 61, 0.22);
+  border: 1.5px solid #b2563d;
+  flex-shrink: 0;
 }
 
-/* Toast (never shifts layout) */
+/* Toast (Top Layer popover when supported, never shifts layout) */
 .toast {
   position: fixed;
-  inset-inline: 0;
-  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  inset: auto 0 max(18px, env(safe-area-inset-bottom, 0px)) 0;
   margin-inline: auto;
   width: fit-content;
   max-width: min(90vw, 24rem);
   padding: 10px 18px;
+  border: 0;
   border-radius: 999px;
   background: var(--ink);
   color: #fbf9f4;
@@ -510,6 +537,7 @@ button svg {
   z-index: 40;
   pointer-events: none;
 }
+.toast:popover-open { display: block; }
 .toast[hidden] { display: none; }
 
 /* Dialogs */
@@ -690,11 +718,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     justify-content: space-between;
   }
   .mode-switch { padding: 2px; }
-  .mode-switch button { padding: 4px 9px; font-size: 0.82rem; min-width: 0; min-height: 40px; }
+  .mode-switch button { padding: 4px 10px; font-size: 0.84rem; min-width: 44px; min-height: 44px; }
   .level-nav { gap: 2px; }
-  .icon-btn { width: 40px; min-width: 40px; height: 44px; min-height: 44px; }
-  .level-pill { min-width: 3.9rem; padding-inline: 6px; font-size: 0.82rem; min-height: 44px; }
-  .share-btn { padding-inline: 9px; font-size: 0.82rem; min-height: 44px; gap: 4px; }
+  .icon-btn { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+  .level-pill { min-width: 3.9rem; padding-inline: 8px; font-size: 0.84rem; min-height: 44px; }
+  .share-btn { padding-inline: 10px; font-size: 0.84rem; min-height: 44px; gap: 4px; }
   .share-btn svg { width: 16px; height: 16px; }
   .workspace {
     display: flex;
@@ -730,12 +758,12 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     justify-content: space-between;
   }
   .primary-tools { flex: 1 1 auto; }
-  .primary-tools .tool-btn { flex: 1; padding-inline: 10px; font-size: 0.88rem; }
+  .primary-tools .tool-btn { flex: 1; padding-inline: 8px; font-size: 0.86rem; min-height: 44px; }
   .rotate-tools { flex: 0 0 auto; gap: 4px; }
-  .utility-tools { width: 100%; }
-  .utility-tools .ghost-btn { flex: 1; font-size: 0.85rem; padding-inline: 8px; }
-  .reset-view-btn { font-size: 0.82rem; padding-inline: 8px; min-height: 44px; }
-  .rotate-tools .icon-btn { width: 42px; min-width: 42px; height: 44px; min-height: 44px; }
+  .utility-tools { width: 100%; justify-content: flex-start; }
+  .utility-tools .ghost-btn { flex: 1; font-size: 0.85rem; padding-inline: 8px; min-height: 44px; }
+  .utility-tools .danger-btn { flex: 0 0 auto; padding-inline: 12px; margin-inline-start: auto; }
+  .rotate-tools .icon-btn { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
 }
 
 /* Mobile Landscape */
@@ -847,7 +875,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
             <button id="rotateLeft" type="button" class="icon-btn" aria-label="Rotate left 90°">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>
             </button>
-            <button id="resetView" type="button" class="reset-view-btn" data-text="resetView">Front view</button>
+            <button id="resetView" type="button" class="icon-btn reset-view-btn" aria-label="Front view" title="Front view">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>
+            </button>
             <button id="rotateRight" type="button" class="icon-btn" aria-label="Rotate right 90°">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h2"/></svg>
             </button>
@@ -887,6 +917,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
             </div>
             <div class="match-legend" id="matchLegend">
               <span class="legend-chip"><i class="sw-match"></i><span data-text="matchedLabel">Matched</span></span>
+              <span class="legend-chip"><i class="sw-missing"></i><span data-text="missingLabel">Needed</span></span>
+              <span class="legend-chip"><i class="sw-extra"></i><span data-text="extraLabel">Extra</span></span>
             </div>
           </div>
 
@@ -910,7 +942,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     </div>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" popover="manual" hidden></div>
 
   <dialog id="levelDialog" aria-labelledby="levelDialogTitle">
     <form method="dialog" class="dialog-head">
@@ -942,7 +974,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
         <input id="soundToggle" type="checkbox" checked>
       </label>
       <label class="pref-row">
-        <span data-text="guideLabel">Show target outline</span>
+        <span data-text="guideLabel">Show match hints</span>
         <input id="guideToggle" type="checkbox" checked>
       </label>
     </section>
@@ -977,7 +1009,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1013,7 +1045,7 @@ const messages = {
     "solvedFreeHint": "Share this shape as a puzzle",
     "nextAction": "Next",
     "clearConfirmHint": "Cleared — tap Undo to restore",
-    "shareCopied": "Puzzle link copied",
+    "shareCopied": "Puzzle link copied — friends solve from the 3 views",
     "shareEmpty": "Place at least one block first",
     "shareFallback": "Copy this puzzle link:",
     "invalidLink": "Invalid puzzle link — loaded Level 1",
@@ -1035,7 +1067,7 @@ const messages = {
     "helpKeysStrong": "Keyboard",
     "prefsTitle": "Preferences",
     "soundLabel": "Wooden block sound",
-    "guideLabel": "Show target outline",
+    "guideLabel": "Show match hints",
     "errorNotice": "Something went wrong. You can reload or reset saved preferences.",
     "errorReload": "Reload",
     "errorReset": "Reset data",
@@ -1066,7 +1098,11 @@ const messages = {
     "checking": "Checking…",
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+    "updateFailed": "Update failed. Try again when online.",
+    "missingLabel": "Needed",
+    "extraLabel": "Extra",
+    "backToLevels": "Back to levels",
+    "shareLevelCopied": "Level link copied"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1098,7 +1134,7 @@ const messages = {
     "solvedFreeHint": "把作品分享成謎題",
     "nextAction": "下一關",
     "clearConfirmHint": "已清空，點「復原」可救回",
-    "shareCopied": "已複製謎題連結",
+    "shareCopied": "已複製謎題連結（好友需依三視圖還原）",
     "shareEmpty": "請先放上至少一塊積木",
     "shareFallback": "請複製下方謎題連結：",
     "invalidLink": "謎題連結無效，已載入第 1 關",
@@ -1120,7 +1156,7 @@ const messages = {
     "helpKeysStrong": "鍵盤快捷鍵",
     "prefsTitle": "偏好設定",
     "soundLabel": "木塊清脆音效",
-    "guideLabel": "顯示目標輪廓框",
+    "guideLabel": "顯示比對提示",
     "errorNotice": "發生未預期的錯誤，可重新載入或重設本機設定。",
     "errorReload": "重新載入",
     "errorReset": "重設資料",
@@ -1151,7 +1187,11 @@ const messages = {
     "checking": "檢查中…",
     "latest": "已是最新版。",
     "updated": "新版已下載，下次開啟時生效。",
-    "updateFailed": "更新失敗，請確認連線後再試。"
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "missingLabel": "缺塊",
+    "extraLabel": "多餘",
+    "backToLevels": "回到關卡",
+    "shareLevelCopied": "已複製關卡連結"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1183,7 +1223,7 @@ const messages = {
     "solvedFreeHint": "把作品分享成谜题",
     "nextAction": "下一关",
     "clearConfirmHint": "已清空，点“撤销”可恢复",
-    "shareCopied": "已复制谜题链接",
+    "shareCopied": "已复制谜题链接（好友需按三视图还原）",
     "shareEmpty": "请先放上至少一块积木",
     "shareFallback": "请复制下方谜题链接：",
     "invalidLink": "谜题链接无效，已加载第 1 关",
@@ -1205,7 +1245,7 @@ const messages = {
     "helpKeysStrong": "快捷键",
     "prefsTitle": "偏好设置",
     "soundLabel": "木块音效",
-    "guideLabel": "显示目标轮廓框",
+    "guideLabel": "显示比对提示",
     "errorNotice": "发生意外错误，可重新加载或重置本地设置。",
     "errorReload": "重新加载",
     "errorReset": "重置数据",
@@ -1236,7 +1276,11 @@ const messages = {
     "checking": "检查中…",
     "latest": "已是最新版。",
     "updated": "新版已下载，下次打开时生效。",
-    "updateFailed": "更新失败，请检查网络后重试。"
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "missingLabel": "缺块",
+    "extraLabel": "多余",
+    "backToLevels": "回到关卡",
+    "shareLevelCopied": "已复制关卡链接"
   },
   "ja": {
     "name": "日本語",
@@ -1268,7 +1312,7 @@ const messages = {
     "solvedFreeHint": "問題リンクを共有する",
     "nextAction": "次へ",
     "clearConfirmHint": "消去しました。「もどす」で復元できます",
-    "shareCopied": "リンクをコピーしました",
+    "shareCopied": "パズルリンクをコピー（三面図から挑戦できます）",
     "shareEmpty": "先にブロックを1個以上置いてください",
     "shareFallback": "このリンクをコピーしてください：",
     "invalidLink": "リンクが無効のため問題1を読み込みました",
@@ -1290,7 +1334,7 @@ const messages = {
     "helpKeysStrong": "キーボード",
     "prefsTitle": "設定",
     "soundLabel": "木の音",
-    "guideLabel": "目標のわく線を表示",
+    "guideLabel": "一致ヒントを表示",
     "errorNotice": "エラーが発生しました。再読み込みか設定リセットをお試しください。",
     "errorReload": "再読み込み",
     "errorReset": "データ初期化",
@@ -1321,7 +1365,11 @@ const messages = {
     "checking": "確認中…",
     "latest": "最新のバージョンです。",
     "updated": "次回起動時に新しいバージョンが適用されます。",
-    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "missingLabel": "不足",
+    "extraLabel": "余分",
+    "backToLevels": "問題へもどる",
+    "shareLevelCopied": "問題リンクをコピーしました"
   },
   "ko": {
     "name": "한국어",
@@ -1353,7 +1401,7 @@ const messages = {
     "solvedFreeHint": "퍼즐 링크로 공유하기",
     "nextAction": "다음",
     "clearConfirmHint": "비웠습니다. 되돌리기로 복구할 수 있어요",
-    "shareCopied": "퍼즐 링크를 복사했습니다",
+    "shareCopied": "퍼즐 링크 복사됨 (세 투상도로 도전)",
     "shareEmpty": "먼저 블록을 하나 이상 놓아 주세요",
     "shareFallback": "아래 링크를 복사하세요:",
     "invalidLink": "잘못된 링크입니다. 1단계를 열었어요",
@@ -1375,7 +1423,7 @@ const messages = {
     "helpKeysStrong": "단축키",
     "prefsTitle": "설정",
     "soundLabel": "나무 블록 소리",
-    "guideLabel": "목표 테두리 표시",
+    "guideLabel": "비교 힌트 표시",
     "errorNotice": "문제가 발생했습니다. 새로 고침하거나 설정을 초기화하세요.",
     "errorReload": "새로 고침",
     "errorReset": "데이터 초기화",
@@ -1406,7 +1454,11 @@ const messages = {
     "checking": "확인 중…",
     "latest": "최신 버전입니다.",
     "updated": "새 버전은 다음에 열 때 적용됩니다.",
-    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "missingLabel": "부족",
+    "extraLabel": "초과",
+    "backToLevels": "단계로 돌아가기",
+    "shareLevelCopied": "단계 링크를 복사했습니다"
   },
   "es": {
     "name": "Español",
@@ -1438,7 +1490,7 @@ const messages = {
     "solvedFreeHint": "Comparte este reto",
     "nextAction": "Siguiente",
     "clearConfirmHint": "Borrado — pulsa Deshacer",
-    "shareCopied": "Enlace copiado",
+    "shareCopied": "Enlace del puzle copiado (se resuelve con las 3 vistas)",
     "shareEmpty": "Coloca al menos un bloque",
     "shareFallback": "Copia este enlace:",
     "invalidLink": "Enlace no válido; se cargó el nivel 1",
@@ -1460,7 +1512,7 @@ const messages = {
     "helpKeysStrong": "Teclado",
     "prefsTitle": "Preferencias",
     "soundLabel": "Sonido de madera",
-    "guideLabel": "Mostrar guía objetivo",
+    "guideLabel": "Mostrar pistas de coincidencia",
     "errorNotice": "Algo salió mal. Recarga o restablece los datos.",
     "errorReload": "Recargar",
     "errorReset": "Restablecer",
@@ -1491,7 +1543,11 @@ const messages = {
     "checking": "Buscando…",
     "latest": "Ya tienes la última versión.",
     "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
-    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "missingLabel": "Falta",
+    "extraLabel": "Sobra",
+    "backToLevels": "Volver a niveles",
+    "shareLevelCopied": "Enlace del nivel copiado"
   },
   "pt": {
     "name": "Português",
@@ -1523,7 +1579,7 @@ const messages = {
     "solvedFreeHint": "Compartilhe como desafio",
     "nextAction": "Próxima",
     "clearConfirmHint": "Limpo — toque em Desfazer",
-    "shareCopied": "Link copiado",
+    "shareCopied": "Link do desafio copiado (resolver pelas 3 vistas)",
     "shareEmpty": "Coloque ao menos um bloco",
     "shareFallback": "Copie este link:",
     "invalidLink": "Link inválido; fase 1 aberta",
@@ -1545,7 +1601,7 @@ const messages = {
     "helpKeysStrong": "Teclado",
     "prefsTitle": "Preferências",
     "soundLabel": "Som de madeira",
-    "guideLabel": "Mostrar guia",
+    "guideLabel": "Mostrar dicas de comparação",
     "errorNotice": "Algo deu errado. Recarregue ou redefina os dados.",
     "errorReload": "Recarregar",
     "errorReset": "Redefinir",
@@ -1576,7 +1632,11 @@ const messages = {
     "checking": "Verificando…",
     "latest": "Você já tem a versão mais recente.",
     "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
-    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "missingLabel": "Falta",
+    "extraLabel": "Extra",
+    "backToLevels": "Voltar aos níveis",
+    "shareLevelCopied": "Link do nível copiado"
   },
   "fr": {
     "name": "Français",
@@ -1608,7 +1668,7 @@ const messages = {
     "solvedFreeHint": "Partager ce défi",
     "nextAction": "Suivant",
     "clearConfirmHint": "Effacé — touchez Annuler",
-    "shareCopied": "Lien copié",
+    "shareCopied": "Lien du puzzle copié (à résoudre via les 3 vues)",
     "shareEmpty": "Posez au moins un cube",
     "shareFallback": "Copiez ce lien :",
     "invalidLink": "Lien invalide ; niveau 1 chargé",
@@ -1630,7 +1690,7 @@ const messages = {
     "helpKeysStrong": "Clavier",
     "prefsTitle": "Préférences",
     "soundLabel": "Son des cubes en bois",
-    "guideLabel": "Afficher le contour cible",
+    "guideLabel": "Afficher les indices de correspondance",
     "errorNotice": "Une erreur est survenue. Rechargez ou réinitialisez.",
     "errorReload": "Recharger",
     "errorReset": "Réinitialiser",
@@ -1661,7 +1721,11 @@ const messages = {
     "checking": "Vérification…",
     "latest": "La version est à jour.",
     "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
-    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "missingLabel": "Manque",
+    "extraLabel": "En trop",
+    "backToLevels": "Retour aux niveaux",
+    "shareLevelCopied": "Lien du niveau copié"
   },
   "de": {
     "name": "Deutsch",
@@ -1693,7 +1757,7 @@ const messages = {
     "solvedFreeHint": "Als Rätsellink teilen",
     "nextAction": "Weiter",
     "clearConfirmHint": "Geleert — Zurück stellt wieder her",
-    "shareCopied": "Rätsellink kopiert",
+    "shareCopied": "Rätsellink kopiert (aus 3 Ansichten lösen)",
     "shareEmpty": "Zuerst einen Würfel setzen",
     "shareFallback": "Diesen Link kopieren:",
     "invalidLink": "Ungültiger Link — Aufgabe 1 geladen",
@@ -1715,7 +1779,7 @@ const messages = {
     "helpKeysStrong": "Tastatur",
     "prefsTitle": "Einstellungen",
     "soundLabel": "Holzwürfel-Ton",
-    "guideLabel": "Zielrahmen anzeigen",
+    "guideLabel": "Abgleich-Hinweise anzeigen",
     "errorNotice": "Ein Fehler ist aufgetreten. Neu laden oder zurücksetzen.",
     "errorReload": "Neu laden",
     "errorReset": "Zurücksetzen",
@@ -1746,7 +1810,11 @@ const messages = {
     "checking": "Suche läuft…",
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
-    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "missingLabel": "Fehlt",
+    "extraLabel": "Zuviel",
+    "backToLevels": "Zurück zu Leveln",
+    "shareLevelCopied": "Level-Link kopiert"
   },
   "it": {
     "name": "Italiano",
@@ -1778,7 +1846,7 @@ const messages = {
     "solvedFreeHint": "Condividi come sfida",
     "nextAction": "Avanti",
     "clearConfirmHint": "Svuotato — tocca Annulla",
-    "shareCopied": "Link copiato",
+    "shareCopied": "Link del puzzle copiato (da risolvere con le 3 viste)",
     "shareEmpty": "Posiziona almeno un cubo",
     "shareFallback": "Copia questo link:",
     "invalidLink": "Link non valido; caricato livello 1",
@@ -1800,7 +1868,7 @@ const messages = {
     "helpKeysStrong": "Tastiera",
     "prefsTitle": "Preferenze",
     "soundLabel": "Suono legno",
-    "guideLabel": "Mostra contorno guida",
+    "guideLabel": "Mostra suggerimenti di confronto",
     "errorNotice": "Errore imprevisto. Ricarica o reimposta.",
     "errorReload": "Ricarica",
     "errorReset": "Reimposta",
@@ -1831,7 +1899,11 @@ const messages = {
     "checking": "Verifica in corso…",
     "latest": "Hai già la versione più recente.",
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
-    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "missingLabel": "Manca",
+    "extraLabel": "Extra",
+    "backToLevels": "Torna ai livelli",
+    "shareLevelCopied": "Link del livello copiato"
   },
   "ru": {
     "name": "Русский",
@@ -1863,7 +1935,7 @@ const messages = {
     "solvedFreeHint": "Поделиться задачей",
     "nextAction": "Далее",
     "clearConfirmHint": "Очищено — нажмите Отменить",
-    "shareCopied": "Ссылка скопирована",
+    "shareCopied": "Ссылка на задачу скопирована (решать по 3 видам)",
     "shareEmpty": "Поставьте хотя бы один кубик",
     "shareFallback": "Скопируйте ссылку:",
     "invalidLink": "Неверная ссылка; открыт уровень 1",
@@ -1885,7 +1957,7 @@ const messages = {
     "helpKeysStrong": "Клавиши",
     "prefsTitle": "Настройки",
     "soundLabel": "Звук дерева",
-    "guideLabel": "Показывать контур цели",
+    "guideLabel": "Показывать подсказки совпадения",
     "errorNotice": "Произошла ошибка. Обновите страницу или сбросьте данные.",
     "errorReload": "Обновить",
     "errorReset": "Сбросить",
@@ -1916,7 +1988,11 @@ const messages = {
     "checking": "Проверка…",
     "latest": "У вас последняя версия.",
     "updated": "Новая версия будет доступна при следующем запуске.",
-    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "missingLabel": "Не хватает",
+    "extraLabel": "Лишнее",
+    "backToLevels": "К уровням",
+    "shareLevelCopied": "Ссылка на уровень скопирована"
   },
   "tr": {
     "name": "Türkçe",
@@ -1948,7 +2024,7 @@ const messages = {
     "solvedFreeHint": "Bulmaca bağlantısını paylaş",
     "nextAction": "İleri",
     "clearConfirmHint": "Temizlendi — Geri al ile döndürün",
-    "shareCopied": "Bağlantı kopyalandı",
+    "shareCopied": "Bulmaca bağlantısı kopyalandı (3 görünümden çözülür)",
     "shareEmpty": "Önce en az bir blok koyun",
     "shareFallback": "Bu bağlantıyı kopyalayın:",
     "invalidLink": "Geçersiz bağlantı — Seviye 1 açıldı",
@@ -1970,7 +2046,7 @@ const messages = {
     "helpKeysStrong": "Klavye",
     "prefsTitle": "Tercihler",
     "soundLabel": "Ahşap blok sesi",
-    "guideLabel": "Hedef çerçevesini göster",
+    "guideLabel": "Eşleşme ipuçlarını göster",
     "errorNotice": "Bir hata oluştu. Yenileyin veya sıfırlayın.",
     "errorReload": "Yenile",
     "errorReset": "Sıfırla",
@@ -2001,7 +2077,11 @@ const messages = {
     "checking": "Kontrol ediliyor…",
     "latest": "Sürüm güncel.",
     "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
-    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "missingLabel": "Eksik",
+    "extraLabel": "Fazla",
+    "backToLevels": "Bölümlere dön",
+    "shareLevelCopied": "Bölüm bağlantısı kopyalandı"
   },
   "ar": {
     "name": "العربية",
@@ -2033,7 +2113,7 @@ const messages = {
     "solvedFreeHint": "شارك الشكل كلغز",
     "nextAction": "التالي",
     "clearConfirmHint": "تم المسح — اضغط تراجع للاستعادة",
-    "shareCopied": "تم نسخ رابط اللغز",
+    "shareCopied": "تم نسخ رابط اللغز (يُحل من المساقط الثلاثة)",
     "shareEmpty": "ضع مكعبًا واحدًا على الأقل",
     "shareFallback": "انسخ هذا الرابط:",
     "invalidLink": "رابط غير صالح، تم فتح المستوى 1",
@@ -2055,7 +2135,7 @@ const messages = {
     "helpKeysStrong": "لوحة المفاتيح",
     "prefsTitle": "التفضيلات",
     "soundLabel": "صوت الخشب",
-    "guideLabel": "إظهار الإطار الهدف",
+    "guideLabel": "إظهار تلميحات المطابقة",
     "errorNotice": "حدث خطأ. أعد التحميل أو إعادة الضبط.",
     "errorReload": "إعادة تحميل",
     "errorReset": "إعادة ضبط",
@@ -2086,7 +2166,11 @@ const messages = {
     "checking": "جارٍ التحقّق…",
     "latest": "لديك أحدث إصدار.",
     "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
-    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "missingLabel": "ناقص",
+    "extraLabel": "زائد",
+    "backToLevels": "العودة للمراحل",
+    "shareLevelCopied": "تم نسخ رابط المرحلة"
   },
   "hi": {
     "name": "हिन्दी",
@@ -2118,7 +2202,7 @@ const messages = {
     "solvedFreeHint": "इसे पहेली के रूप में साझा करें",
     "nextAction": "आगे",
     "clearConfirmHint": "साफ़ किया गया — वापस लाने के लिए पूर्ववत करें",
-    "shareCopied": "लिंक कॉपी हो गया",
+    "shareCopied": "पहेली लिंक कॉपी हुआ (3 दृश्यों से हल करें)",
     "shareEmpty": "पहले कम से कम एक ब्लॉक रखें",
     "shareFallback": "यह लिंक कॉपी करें:",
     "invalidLink": "अमान्य लिंक — स्तर 1 खुला",
@@ -2140,7 +2224,7 @@ const messages = {
     "helpKeysStrong": "कीबोर्ड",
     "prefsTitle": "पसंद",
     "soundLabel": "लकड़ी की ध्वनि",
-    "guideLabel": "लक्ष्य रूपरेखा दिखाएँ",
+    "guideLabel": "मिलान संकेत दिखाएँ",
     "errorNotice": "कोई त्रुटि हुई। पुनः लोड या रीसेट करें।",
     "errorReload": "पुनः लोड",
     "errorReset": "रीसेट",
@@ -2171,7 +2255,11 @@ const messages = {
     "checking": "जाँच जारी है…",
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
-    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "missingLabel": "कम",
+    "extraLabel": "अतिरिक्त",
+    "backToLevels": "स्तरों पर लौटें",
+    "shareLevelCopied": "स्तर लिंक कॉपी हुआ"
   },
   "bn": {
     "name": "বাংলা",
@@ -2203,7 +2291,7 @@ const messages = {
     "solvedFreeHint": "ধাঁধা হিসেবে শেয়ার করুন",
     "nextAction": "পরেরটি",
     "clearConfirmHint": "মুছে ফেলা হয়েছে — পূর্বাবস্থায় ফেরান",
-    "shareCopied": "লিংক কপি হয়েছে",
+    "shareCopied": "ধাঁধার লিংক কপি হয়েছে (৩ দৃশ্য থেকে সমাধান)",
     "shareEmpty": "আগে অন্তত একটি ব্লক রাখুন",
     "shareFallback": "এই লিংকটি কপি করুন:",
     "invalidLink": "অবৈধ লিংক — স্তর 1 খোলা হয়েছে",
@@ -2225,7 +2313,7 @@ const messages = {
     "helpKeysStrong": "কীবোর্ড",
     "prefsTitle": "পছন্দ",
     "soundLabel": "কাঠের শব্দ",
-    "guideLabel": "লক্ষ্য রেখা দেখান",
+    "guideLabel": "মিলের ইঙ্গিত দেখান",
     "errorNotice": "ত্রুটি হয়েছে। পুনরায় লোড বা রিসেট করুন।",
     "errorReload": "পুনরায় লোড",
     "errorReset": "রিসেট",
@@ -2256,7 +2344,11 @@ const messages = {
     "checking": "যাচাই চলছে…",
     "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
     "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
-    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "missingLabel": "কম",
+    "extraLabel": "অতিরিক্ত",
+    "backToLevels": "লেভেলে ফিরুন",
+    "shareLevelCopied": "লেভেল লিংক কপি হয়েছে"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -2288,7 +2380,7 @@ const messages = {
     "solvedFreeHint": "Bagikan sebagai teka-teki",
     "nextAction": "Lanjut",
     "clearConfirmHint": "Dibersihkan — ketuk Urungkan",
-    "shareCopied": "Tautan disalin",
+    "shareCopied": "Tautan teka-teki disalin (pecahkan dari 3 tampak)",
     "shareEmpty": "Pasang setidaknya satu balok",
     "shareFallback": "Salin tautan ini:",
     "invalidLink": "Tautan tidak valid — Level 1 dimuat",
@@ -2310,7 +2402,7 @@ const messages = {
     "helpKeysStrong": "Papan tik",
     "prefsTitle": "Preferensi",
     "soundLabel": "Suara balok kayu",
-    "guideLabel": "Tampilkan garis target",
+    "guideLabel": "Tampilkan petunjuk kecocokan",
     "errorNotice": "Terjadi kesalahan. Muat ulang atau atur ulang.",
     "errorReload": "Muat ulang",
     "errorReset": "Atur ulang",
@@ -2341,7 +2433,11 @@ const messages = {
     "checking": "Memeriksa…",
     "latest": "Versi sudah terbaru.",
     "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
-    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "missingLabel": "Kurang",
+    "extraLabel": "Lebih",
+    "backToLevels": "Kembali ke level",
+    "shareLevelCopied": "Tautan level disalin"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -2373,7 +2469,7 @@ const messages = {
     "solvedFreeHint": "Chia sẻ thành câu đố",
     "nextAction": "Tiếp",
     "clearConfirmHint": "Đã xóa — chạm Hoàn tác để khôi phục",
-    "shareCopied": "Đã sao chép liên kết",
+    "shareCopied": "Đã sao chép liên kết câu đố (giải từ 3 hình chiếu)",
     "shareEmpty": "Hãy đặt ít nhất một khối trước",
     "shareFallback": "Sao chép liên kết này:",
     "invalidLink": "Liên kết không hợp lệ — mở Màn 1",
@@ -2395,7 +2491,7 @@ const messages = {
     "helpKeysStrong": "Phím tắt",
     "prefsTitle": "Tùy chọn",
     "soundLabel": "Âm thanh khối gỗ",
-    "guideLabel": "Hiện khung mục tiêu",
+    "guideLabel": "Hiện gợi ý đối chiếu",
     "errorNotice": "Đã xảy ra lỗi. Hãy tải lại hoặc đặt lại dữ liệu.",
     "errorReload": "Tải lại",
     "errorReset": "Đặt lại",
@@ -2426,7 +2522,11 @@ const messages = {
     "checking": "Đang kiểm tra…",
     "latest": "Bạn đang dùng phiên bản mới nhất.",
     "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
-    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "missingLabel": "Thiếu",
+    "extraLabel": "Thừa",
+    "backToLevels": "Về màn chơi",
+    "shareLevelCopied": "Đã sao chép liên kết màn chơi"
   },
   "th": {
     "name": "ไทย",
@@ -2458,7 +2558,7 @@ const messages = {
     "solvedFreeHint": "แชร์เป็นโจทย์",
     "nextAction": "ถัดไป",
     "clearConfirmHint": "ล้างแล้ว — กดย้อนกลับเพื่อกู้คืน",
-    "shareCopied": "คัดลอกลิงก์แล้ว",
+    "shareCopied": "คัดลอกลิงก์ปริศนาแล้ว (ให้เพื่อนต่อจาก 3 มุมมอง)",
     "shareEmpty": "วางอย่างน้อย 1 ชิ้นก่อน",
     "shareFallback": "คัดลอกลิงก์นี้:",
     "invalidLink": "ลิงก์ไม่ถูกต้อง เปิดด่าน 1 แทน",
@@ -2480,7 +2580,7 @@ const messages = {
     "helpKeysStrong": "คีย์บอร์ด",
     "prefsTitle": "การตั้งค่า",
     "soundLabel": "เสียงบล็อกไม้",
-    "guideLabel": "แสดงกรอบเป้าหมาย",
+    "guideLabel": "แสดงคำใบ้การเทียบภาพ",
     "errorNotice": "เกิดข้อผิดพลาด ลองโหลดใหม่หรือรีเซ็ตข้อมูล",
     "errorReload": "โหลดใหม่",
     "errorReset": "รีเซ็ต",
@@ -2511,7 +2611,11 @@ const messages = {
     "checking": "กำลังตรวจสอบ…",
     "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
     "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
-    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "missingLabel": "ขาด",
+    "extraLabel": "เกิน",
+    "backToLevels": "กลับไปหน้าด่าน",
+    "shareLevelCopied": "คัดลอกลิงก์ด่านแล้ว"
   }
 };
 
@@ -2686,8 +2790,27 @@ let appState = {
   solvedLevels: [],
   sound: true,
   guide: true,
-  lastLevel: 1
+  lastLevel: 1,
+  freeDraft: []
 };
+
+function sanitizeBlocks(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    if (!Array.isArray(item) || item.length !== 3) continue;
+    const [x, y, z] = item;
+    if (!Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(z)) continue;
+    if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE || z < 0 || z >= GRID_SIZE) continue;
+    const key = `${x},${y},${z}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push([x, y, z]);
+    if (out.length >= TOTAL_CELLS) break;
+  }
+  return out;
+}
 
 function loadState() {
   try {
@@ -2704,6 +2827,9 @@ function loadState() {
     if (typeof parsed.guide === 'boolean') appState.guide = parsed.guide;
     if (Number.isInteger(parsed.lastLevel) && parsed.lastLevel >= 1 && parsed.lastLevel <= LEVELS.length) {
       appState.lastLevel = parsed.lastLevel;
+    }
+    if (Array.isArray(parsed.freeDraft)) {
+      appState.freeDraft = sanitizeBlocks(parsed.freeDraft);
     }
   } catch {
     // Gracefully fall back to defaults on corrupt data.
@@ -2726,6 +2852,11 @@ let levelIndex = Math.max(0, Math.min(LEVELS.length - 1, appState.lastLevel - 1)
 let customTargetBlocks = null;
 let voxels = new Uint8Array(GRID_SIZE * GRID_SIZE * GRID_SIZE);
 let undoStack = [];
+const levelDrafts = new Map();
+let freeDraftState = {
+  voxels: blocksToVoxels(appState.freeDraft),
+  undoStack: []
+};
 let tool = 'add'; // 'add' | 'remove'
 let yaw = 0;
 let targetYaw = 0;
@@ -2853,6 +2984,48 @@ function playSolvedChime() {
 }
 
 // Voxel helpers
+function blocksToVoxels(list) {
+  const arr = new Uint8Array(GRID_SIZE * GRID_SIZE * GRID_SIZE);
+  if (list) {
+    for (const [x, y, z] of list) {
+      if (inBounds(x, y, z)) arr[blockIndex(x, y, z)] = 1;
+    }
+  }
+  return arr;
+}
+
+function voxelsCount(arr) {
+  let n = 0;
+  for (let i = 0; i < arr.length; i++) n += arr[i];
+  return n;
+}
+
+function saveCurrentDraft() {
+  if (mode === 'free') {
+    freeDraftState = {
+      voxels: new Uint8Array(voxels),
+      undoStack: undoStack.map(s => new Uint8Array(s))
+    };
+    appState.freeDraft = getBlocks();
+    saveState();
+  } else if (mode === 'challenge') {
+    levelDrafts.set(levelIndex, {
+      voxels: new Uint8Array(voxels),
+      undoStack: undoStack.map(s => new Uint8Array(s))
+    });
+  }
+}
+
+function syncFreeDraft() {
+  if (mode !== 'free') return;
+  freeDraftState = {
+    voxels: new Uint8Array(voxels),
+    undoStack: undoStack.map(s => new Uint8Array(s))
+  };
+  appState.freeDraft = getBlocks();
+  saveState();
+}
+
 function getBlocks() {
   const list = [];
   for (let i = 0; i < voxels.length; i++) {
@@ -2900,13 +3073,25 @@ function getTargetBlocks() {
   return null;
 }
 
-// Toast (never shifts layout)
+// Toast (Top Layer popover when supported, never shifts layout)
 function showToast(text) {
   const node = el('toast');
   node.textContent = text;
   node.hidden = false;
+  try {
+    if (typeof node.showPopover === 'function' && !node.matches(':popover-open')) {
+      node.showPopover();
+    }
+  } catch {}
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { node.hidden = true; }, 1900);
+  toastTimer = setTimeout(() => {
+    try {
+      if (typeof node.hidePopover === 'function' && node.matches(':popover-open')) {
+        node.hidePopover();
+      }
+    } catch {}
+    node.hidden = true;
+  }, 2100);
 }
 
 // Translation & R034 bold-keyed help
@@ -2955,6 +3140,7 @@ function translate() {
     ['prevLevel', 'prevLevel'],
     ['nextLevel', 'nextLevel'],
     ['rotateLeft', 'rotateLeft'],
+    ['resetView', 'resetView'],
     ['rotateRight', 'rotateRight'],
     ['isoCanvas', 'canvasLabel'],
     ['svgTop', 'topView'],
@@ -2964,6 +3150,8 @@ function translate() {
     const node = el(id);
     if (node) node.setAttribute('aria-label', t[key]);
   }
+  const resetBtn = el('resetView');
+  if (resetBtn) resetBtn.title = t.resetView;
   for (const node of document.querySelectorAll('[data-text]')) {
     const key = node.dataset.text;
     if (t[key]) node.textContent = t[key];
@@ -2996,7 +3184,6 @@ window.addEventListener('languagechange', () => { if (!langChoice) translate(); 
 // Projections SVG rendering
 function drawProjectionSVG(svgId, current, target, isMatched) {
   const svg = el(svgId);
-  const parts = [];
   const ns = SVG_NS;
   svg.replaceChildren();
 
@@ -3049,6 +3236,29 @@ function drawProjectionSVG(svgId, current, target, isMatched) {
         continue;
       }
 
+      if (!appState.guide) {
+        // Blind-check mode: always keep the target silhouette visible, and draw player blocks neutrally without right/wrong colors.
+        if (hasTgt) {
+          svg.append(mk('rect', {
+            x, y, width: s, height: s, rx: 2.2,
+            fill: isMatched ? '#7a5a38' : 'rgba(110, 79, 50, 0.14)',
+            stroke: isMatched ? '#d4a234' : '#8a6f52',
+            'stroke-width': isMatched ? 1.2 : 1.2,
+            'stroke-dasharray': isMatched ? '' : '3.2 2.2'
+          }));
+        }
+        if (hasCurr && !isMatched) {
+          const inset = 2.4;
+          svg.append(mk('rect', {
+            x: x + inset, y: y + inset, width: s - inset * 2, height: s - inset * 2, rx: 1.8,
+            fill: 'rgba(184, 142, 94, 0.86)',
+            stroke: '#6e4f32',
+            'stroke-width': 0.9
+          }));
+        }
+        continue;
+      }
+
       if (hasCurr && hasTgt) {
         svg.append(mk('rect', {
           x, y, width: s, height: s, rx: 2.2,
@@ -3057,15 +3267,13 @@ function drawProjectionSVG(svgId, current, target, isMatched) {
           'stroke-width': isMatched ? 1.2 : 0.8
         }));
       } else if (!hasCurr && hasTgt) {
-        if (appState.guide) {
-          svg.append(mk('rect', {
-            x, y, width: s, height: s, rx: 2.2,
-            fill: 'rgba(110, 79, 50, 0.12)',
-            stroke: '#8a6f52',
-            'stroke-width': 1.2,
-            'stroke-dasharray': '3.2 2.2'
-          }));
-        }
+        svg.append(mk('rect', {
+          x, y, width: s, height: s, rx: 2.2,
+          fill: 'rgba(110, 79, 50, 0.12)',
+          stroke: '#8a6f52',
+          'stroke-width': 1.2,
+          'stroke-dasharray': '3.2 2.2'
+        }));
       } else if (hasCurr && !hasTgt) {
         svg.append(mk('rect', {
           x, y, width: s, height: s, rx: 2.2,
@@ -3080,7 +3288,6 @@ function drawProjectionSVG(svgId, current, target, isMatched) {
       }
     }
   }
-  return parts;
 }
 
 function updateUI() {
@@ -3128,6 +3335,7 @@ function updateUI() {
   el('hintBtn').hidden = mode === 'free';
   el('solvedStrip').hidden = !allOk;
   el('solvedNext').hidden = !(mode === 'challenge' && levelIndex < LEVELS.length - 1) && mode !== 'custom';
+  el('solvedNext').textContent = tr(mode === 'custom' ? 'backToLevels' : 'nextAction');
 
   const pad2 = n => String(n).padStart(2, '0');
   el('levelLabel').textContent = `${pad2(levelIndex + 1)} / ${pad2(LEVELS.length)}`;
@@ -3568,6 +3776,7 @@ function handleTapAt(clientX, clientY, forceRemove) {
       hintBlock = null;
     }
     playWoodTap('add', ny);
+    syncFreeDraft();
     updateUI();
     renderCanvas();
   } else if (hit.type === 'block') {
@@ -3575,6 +3784,7 @@ function handleTapAt(clientX, clientY, forceRemove) {
     pushUndo();
     voxels[blockIndex(hit.x, hit.y, hit.z)] = 0;
     playWoodTap('remove', hit.y);
+    syncFreeDraft();
     updateUI();
     renderCanvas();
   }
@@ -3594,17 +3804,28 @@ canvas.addEventListener('pointercancel', () => { dragState = null; });
 canvas.addEventListener('pointerleave', () => { hoverTarget = null; renderCanvas(); });
 canvas.addEventListener('contextmenu', e => {
   e.preventDefault();
+  dragState = null;
   handleTapAt(e.clientX, e.clientY, true);
 });
 
 // Mode, level & action wiring
 function loadLevel(idx, keepHashClean = true) {
+  saveCurrentDraft();
   mode = 'challenge';
   levelIndex = Math.max(0, Math.min(LEVELS.length - 1, idx));
   customTargetBlocks = null;
   appState.lastLevel = levelIndex + 1;
   saveState();
-  setBlocks([], true);
+  const saved = levelDrafts.get(levelIndex);
+  if (saved) {
+    voxels = new Uint8Array(saved.voxels);
+    undoStack = saved.undoStack.map(s => new Uint8Array(s));
+    hintBlock = null;
+    solvedCelebrated = false;
+    el('undoBtn').disabled = undoStack.length === 0;
+  } else {
+    setBlocks([], true);
+  }
   if (keepHashClean && location.protocol !== 'file:' && location.hash) {
     history.replaceState(null, '', location.pathname + location.search);
   }
@@ -3613,10 +3834,20 @@ function loadLevel(idx, keepHashClean = true) {
 }
 
 function enterFreeMode() {
+  if (mode === 'free') return;
+  saveCurrentDraft();
+  const carryBlocks = countBlocks() > 0 && voxelsCount(freeDraftState.voxels) === 0;
   mode = 'free';
   customTargetBlocks = null;
   hintBlock = null;
   solvedCelebrated = false;
+  if (!carryBlocks) {
+    voxels = new Uint8Array(freeDraftState.voxels);
+    undoStack = freeDraftState.undoStack.map(s => new Uint8Array(s));
+    el('undoBtn').disabled = undoStack.length === 0;
+  } else {
+    syncFreeDraft();
+  }
   if (location.protocol !== 'file:') {
     history.replaceState(null, '', location.pathname + location.search + '#mode=free');
   }
@@ -3624,12 +3855,15 @@ function enterFreeMode() {
   renderCanvas();
 }
 
-el('modeChallenge').onclick = () => loadLevel(levelIndex, true);
+el('modeChallenge').onclick = () => {
+  if (mode === 'challenge') return;
+  loadLevel(levelIndex, true);
+};
 el('modeFree').onclick = () => enterFreeMode();
 el('prevLevel').onclick = () => { if (levelIndex > 0) loadLevel(levelIndex - 1); };
 el('nextLevel').onclick = () => { if (levelIndex < LEVELS.length - 1) loadLevel(levelIndex + 1); };
 el('solvedNext').onclick = () => {
-  if (mode === 'custom') loadLevel(0, true);
+  if (mode === 'custom') loadLevel(Math.max(0, Math.min(LEVELS.length - 1, appState.lastLevel - 1)), true);
   else if (levelIndex < LEVELS.length - 1) loadLevel(levelIndex + 1);
 };
 
@@ -3669,6 +3903,8 @@ el('toolRemove').onclick = () => setTool('remove');
 el('rotateLeft').onclick = () => rotateBy(-Math.PI / 2);
 el('rotateRight').onclick = () => rotateBy(Math.PI / 2);
 el('resetView').onclick = () => {
+  const twoPi = Math.PI * 2;
+  yaw = ((yaw + Math.PI) % twoPi + twoPi) % twoPi - Math.PI;
   targetYaw = 0;
   playWoodTap('turn');
   animateYaw();
@@ -3679,6 +3915,7 @@ el('undoBtn').onclick = () => {
   voxels = undoStack.pop();
   hintBlock = null;
   playWoodTap('undo');
+  syncFreeDraft();
   updateUI();
   renderCanvas();
 };
@@ -3707,37 +3944,40 @@ el('clearBtn').onclick = () => {
   hintBlock = null;
   solvedCelebrated = false;
   playWoodTap('remove');
+  syncFreeDraft();
   showToast(tr('clearConfirmHint'));
   updateUI();
   renderCanvas();
 };
 
-// Share URL Hash (#p=<22-char base64url>)
-function buildShareUrl() {
-  const blocks = mode === 'free' || countBlocks() > 0 ? getBlocks() : getTargetBlocks();
-  if (!blocks || !blocks.length) return null;
-  const code = encodeVoxels(blocks);
+// Share URL Hash: #level=N in Levels mode, #p=<22-char base64url> in Free/Shared puzzle mode
+function buildSharePayload() {
   const base = location.protocol === 'file:'
     ? 'https://peterkuo.github.io/voxel-view/'
     : (location.origin + location.pathname);
-  return `${base}#p=${code}`;
+  if (mode === 'challenge') {
+    return { url: `${base}#level=${levelIndex + 1}`, toastKey: 'shareLevelCopied' };
+  }
+  const blocks = mode === 'custom' ? customTargetBlocks : getBlocks();
+  if (!blocks || !blocks.length) return null;
+  return { url: `${base}#p=${encodeVoxels(blocks)}`, toastKey: 'shareCopied' };
 }
 
 el('shareBtn').onclick = async () => {
-  const url = buildShareUrl();
-  if (!url) {
+  const payload = buildSharePayload();
+  if (!payload) {
     showToast(tr('shareEmpty'));
     return;
   }
   if (navigator.clipboard && navigator.clipboard.writeText && location.protocol !== 'file:') {
     try {
-      await navigator.clipboard.writeText(url).catch(() => { throw Error('clipboard-denied'); });
-      showToast(tr('shareCopied'));
+      await navigator.clipboard.writeText(payload.url).catch(() => { throw Error('clipboard-denied'); });
+      showToast(tr(payload.toastKey));
       return;
     } catch {}
   }
   const input = el('shareInput');
-  input.value = url;
+  input.value = payload.url;
   el('shareDialog').showModal();
   input.focus();
   input.select();
@@ -3800,7 +4040,11 @@ function applyHash() {
   if (params.get('mode') === 'free') {
     mode = 'free';
     customTargetBlocks = null;
-    setBlocks([], true);
+    voxels = new Uint8Array(freeDraftState.voxels);
+    undoStack = freeDraftState.undoStack.map(s => new Uint8Array(s));
+    hintBlock = null;
+    solvedCelebrated = false;
+    el('undoBtn').disabled = undoStack.length === 0;
     updateUI();
     renderCanvas();
     return true;

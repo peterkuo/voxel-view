@@ -101,7 +101,9 @@
             <button id="rotateLeft" type="button" class="icon-btn" aria-label="Rotate left 90°">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>
             </button>
-            <button id="resetView" type="button" class="reset-view-btn" data-text="resetView">Front view</button>
+            <button id="resetView" type="button" class="icon-btn reset-view-btn" aria-label="Front view" title="Front view">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>
+            </button>
             <button id="rotateRight" type="button" class="icon-btn" aria-label="Rotate right 90°">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h2"/></svg>
             </button>
@@ -141,6 +143,8 @@
             </div>
             <div class="match-legend" id="matchLegend">
               <span class="legend-chip"><i class="sw-match"></i><span data-text="matchedLabel">Matched</span></span>
+              <span class="legend-chip"><i class="sw-missing"></i><span data-text="missingLabel">Needed</span></span>
+              <span class="legend-chip"><i class="sw-extra"></i><span data-text="extraLabel">Extra</span></span>
             </div>
           </div>
 
@@ -164,7 +168,7 @@
     </div>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" popover="manual" hidden></div>
 
   <dialog id="levelDialog" aria-labelledby="levelDialogTitle">
     <form method="dialog" class="dialog-head">
@@ -196,7 +200,7 @@
         <input id="soundToggle" type="checkbox" checked>
       </label>
       <label class="pref-row">
-        <span data-text="guideLabel">Show target outline</span>
+        <span data-text="guideLabel">Show match hints</span>
         <input id="guideToggle" type="checkbox" checked>
       </label>
     </section>

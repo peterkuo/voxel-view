@@ -359,8 +359,8 @@ button svg {
 .reset-view-btn {
   background: var(--surface);
   border-color: var(--line);
-  font-size: 0.9rem;
-  padding-inline: 12px;
+  width: var(--tap-min);
+  padding: 0;
 }
 .ghost-btn {
   background: var(--surface-alt);
@@ -368,7 +368,13 @@ button svg {
   padding-inline: 12px;
 }
 .ghost-btn[hidden] { display: none; }
-.danger-btn:hover { background: #eadbd4; color: #6f2d1e; }
+.danger-btn {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink-soft);
+  margin-inline-start: auto;
+}
+.danger-btn:hover { background: #eadbd4; border-color: #d4a698; color: #6f2d1e; }
 
 /* Right Panel: 3 Orthographic Projections (Standard 2x2 Drafting Layout) */
 .views-panel {
@@ -476,17 +482,38 @@ button svg {
   border-radius: 3px;
   background: var(--wood-match);
   border: 1.5px solid var(--gold);
+  flex-shrink: 0;
+}
+.sw-missing {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: rgba(110, 79, 50, 0.12);
+  border: 1.5px dashed #8a6f52;
+  flex-shrink: 0;
+}
+.sw-extra {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background:
+    linear-gradient(45deg, transparent 42%, #b2563d 42%, #b2563d 58%, transparent 58%),
+    rgba(178, 86, 61, 0.22);
+  border: 1.5px solid #b2563d;
+  flex-shrink: 0;
 }
 
-/* Toast (never shifts layout) */
+/* Toast (Top Layer popover when supported, never shifts layout) */
 .toast {
   position: fixed;
-  inset-inline: 0;
-  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  inset: auto 0 max(18px, env(safe-area-inset-bottom, 0px)) 0;
   margin-inline: auto;
   width: fit-content;
   max-width: min(90vw, 24rem);
   padding: 10px 18px;
+  border: 0;
   border-radius: 999px;
   background: var(--ink);
   color: #fbf9f4;
@@ -496,6 +523,7 @@ button svg {
   z-index: 40;
   pointer-events: none;
 }
+.toast:popover-open { display: block; }
 .toast[hidden] { display: none; }
 
 /* Dialogs */
@@ -676,11 +704,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     justify-content: space-between;
   }
   .mode-switch { padding: 2px; }
-  .mode-switch button { padding: 4px 9px; font-size: 0.82rem; min-width: 0; min-height: 40px; }
+  .mode-switch button { padding: 4px 10px; font-size: 0.84rem; min-width: 44px; min-height: 44px; }
   .level-nav { gap: 2px; }
-  .icon-btn { width: 40px; min-width: 40px; height: 44px; min-height: 44px; }
-  .level-pill { min-width: 3.9rem; padding-inline: 6px; font-size: 0.82rem; min-height: 44px; }
-  .share-btn { padding-inline: 9px; font-size: 0.82rem; min-height: 44px; gap: 4px; }
+  .icon-btn { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+  .level-pill { min-width: 3.9rem; padding-inline: 8px; font-size: 0.84rem; min-height: 44px; }
+  .share-btn { padding-inline: 10px; font-size: 0.84rem; min-height: 44px; gap: 4px; }
   .share-btn svg { width: 16px; height: 16px; }
   .workspace {
     display: flex;
@@ -716,12 +744,12 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     justify-content: space-between;
   }
   .primary-tools { flex: 1 1 auto; }
-  .primary-tools .tool-btn { flex: 1; padding-inline: 10px; font-size: 0.88rem; }
+  .primary-tools .tool-btn { flex: 1; padding-inline: 8px; font-size: 0.86rem; min-height: 44px; }
   .rotate-tools { flex: 0 0 auto; gap: 4px; }
-  .utility-tools { width: 100%; }
-  .utility-tools .ghost-btn { flex: 1; font-size: 0.85rem; padding-inline: 8px; }
-  .reset-view-btn { font-size: 0.82rem; padding-inline: 8px; min-height: 44px; }
-  .rotate-tools .icon-btn { width: 42px; min-width: 42px; height: 44px; min-height: 44px; }
+  .utility-tools { width: 100%; justify-content: flex-start; }
+  .utility-tools .ghost-btn { flex: 1; font-size: 0.85rem; padding-inline: 8px; min-height: 44px; }
+  .utility-tools .danger-btn { flex: 0 0 auto; padding-inline: 12px; margin-inline-start: auto; }
+  .rotate-tools .icon-btn { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
 }
 
 /* Mobile Landscape */
