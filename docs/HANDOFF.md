@@ -54,3 +54,5 @@ node tools/publish-app.mjs voxel-view --publish --queue
 
 ## 已知限制與下一步
 - 目前為 `v001 · Beta` 初版；下一步建議以 iPhone/iPad 與 Android 實機試玩全 12 關，收集學童對於「拖曳旋轉靈敏度、紅土多餘框辨識度、提示顯示方式」的回饋，並於轉正前執行 5 角色黑盒假人驗貨（Persona QA）。
+
+- 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
