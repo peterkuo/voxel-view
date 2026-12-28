@@ -319,7 +319,7 @@ button svg {
   flex-shrink: 0;
 }
 .next-pill {
-  min-height: 36px;
+  min-height: 44px;
   padding: 4px 14px;
   border-radius: 999px;
   background: var(--accent);
@@ -710,7 +710,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .icon-btn { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
   .level-pill { min-width: 3.9rem; padding-inline: 8px; font-size: 0.84rem; min-height: 44px; }
   .share-btn { padding-inline: 10px; font-size: 0.84rem; min-height: 44px; gap: 4px; }
-  .share-btn svg { width: 16px; height: 16px; }
+  .share-btn { min-width: 44px; justify-content: center; }
+  .share-btn span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .share-btn svg { width: 18px; height: 18px; }
   .workspace {
     display: flex;
     flex-direction: column;
@@ -783,3 +785,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     scroll-behavior: auto !important;
   }
 }
+
+#helpDialog #language { width: auto; max-width: 100%; margin: 8px 0; }
+@media (max-width: 600px) { :root { --top-gap: 10px; } }

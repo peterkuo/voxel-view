@@ -333,7 +333,7 @@ button svg {
   flex-shrink: 0;
 }
 .next-pill {
-  min-height: 36px;
+  min-height: 44px;
   padding: 4px 14px;
   border-radius: 999px;
   background: var(--accent);
@@ -724,7 +724,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .icon-btn { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
   .level-pill { min-width: 3.9rem; padding-inline: 8px; font-size: 0.84rem; min-height: 44px; }
   .share-btn { padding-inline: 10px; font-size: 0.84rem; min-height: 44px; gap: 4px; }
-  .share-btn svg { width: 16px; height: 16px; }
+  .share-btn { min-width: 44px; justify-content: center; }
+  .share-btn span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .share-btn svg { width: 18px; height: 18px; }
   .workspace {
     display: flex;
     flex-direction: column;
@@ -797,6 +799,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     scroll-behavior: auto !important;
   }
 }
+
+#helpDialog #language { width: auto; max-width: 100%; margin: 8px 0; }
+@media (max-width: 600px) { :root { --top-gap: 10px; } }
 </style>
 </head>
 <body>
@@ -815,7 +820,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
         <small class="version-meta" dir="ltr"><span id="version">v001</span><span class="beta-tag"> · Beta</span><span class="byline"> by TaiOne</span></small>
       </div>
       <div class="header-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -967,6 +971,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       <h2 id="guide" data-text="helpTitle">How to play</h2>
       <button id="close" type="submit" aria-label="Close">×</button>
     </form>
+      <select id="language" aria-label="Language"></select>
     <div id="helpSteps" class="help-steps"></div>
     <section class="prefs-section">
       <h3 data-text="prefsTitle">Preferences</h3>
@@ -1010,7 +1015,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v003';
+const RELEASE = 'v004';
 </script>
 <script>
 'use strict';
@@ -2837,13 +2842,63 @@ function loadState() {
   }
 }
 
-function saveState() {
-  try {
-    localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(appState));
-  } catch {
-    // Ignore storage quota or restricted-mode errors.
-  }
+// A page writes only its own change. Never copy its old set of wins back.
+function mergeProgress(data, change, completed) {
+  const previous = data?.schemaVersion === 1 ? data : {};
+  const solved = new Set(Array.isArray(previous.solvedLevels) ? previous.solvedLevels : []);
+  if (completed != null) solved.add(completed);
+  return { ...previous, schemaVersion: 1, ...change,
+    solvedLevels: LEVELS.filter(level => solved.has(level.id)).map(level => level.id) };
 }
+
+function saveState(change, completed) {
+  function commit() {
+    try {
+      let data;
+      try { data = JSON.parse(localStorage.getItem(STORAGE_STATE_KEY)); } catch {}
+      const next = mergeProgress(data, change, completed);
+      // Clearing the record ends a generation, including delayed storage events.
+      if (!navigator.locks?.request && !next.generation) {
+        next.generation = Date.now().toString(36) + Math.random().toString(36);
+      }
+      localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(next));
+      updateProgress(next.solvedLevels);
+    } catch { /* Keep the current puzzle playable in restricted storage. */ }
+  }
+  if (navigator.locks?.request) navigator.locks.request(STORAGE_STATE_KEY, commit).catch(commit);
+  else commit();
+}
+
+function updateProgress(ids) {
+  appState.solvedLevels = ids;
+  el('solvedProgress').textContent = ids.length + ' / ' + LEVELS.length;
+  if (el('levelDialog').open) renderLevelGrid();
+}
+
+window.addEventListener('storage', event => {
+  if (event.key !== null && event.key !== STORAGE_STATE_KEY) return;
+  try {
+    const data = JSON.parse(localStorage.getItem(STORAGE_STATE_KEY));
+    // Older engines without Web Locks may race another read/modify/write.
+    // Reconcile only the incoming operation, never this tab's stale snapshot.
+    if (!navigator.locks?.request && event.newValue && data) {
+      const incoming = JSON.parse(event.newValue);
+      if (!data.generation || incoming.generation !== data.generation) {
+        updateProgress(mergeProgress(data, {}).solvedLevels);
+        return;
+      }
+      const added = mergeProgress(incoming, {}).solvedLevels;
+      const missing = added.filter(id => !data.solvedLevels?.includes(id));
+      if (missing.length) {
+        const merged = missing.reduce((row, id) => mergeProgress(row, {}, id), data);
+        localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(merged));
+        updateProgress(merged.solvedLevels);
+        return;
+      }
+    }
+    updateProgress(mergeProgress(data, {}).solvedLevels);
+  } catch {}
+});
 
 loadState();
 
@@ -2869,6 +2924,10 @@ let solved = false;
 let solvedCelebrated = false;
 let toastTimer = 0;
 let audioCtx = null;
+window.addEventListener('pagehide', () => {
+  if (audioCtx) audioCtx.close().catch(() => {});
+  audioCtx = null;
+});
 
 function hasUnsavedWork() {
   return countBlocks() > 0 && !solved;
@@ -3008,7 +3067,7 @@ function saveCurrentDraft() {
       undoStack: undoStack.map(s => new Uint8Array(s))
     };
     appState.freeDraft = getBlocks();
-    saveState();
+    saveState({ freeDraft: appState.freeDraft });
   } else if (mode === 'challenge') {
     levelDrafts.set(levelIndex, {
       voxels: new Uint8Array(voxels),
@@ -3024,7 +3083,7 @@ function syncFreeDraft() {
     undoStack: undoStack.map(s => new Uint8Array(s))
   };
   appState.freeDraft = getBlocks();
-  saveState();
+  saveState({ freeDraft: appState.freeDraft });
 }
 
 function getBlocks() {
@@ -3310,7 +3369,7 @@ function updateUI() {
       const id = LEVELS[levelIndex].id;
       if (!appState.solvedLevels.includes(id)) {
         appState.solvedLevels.push(id);
-        saveState();
+        saveState({}, id);
       }
     }
   } else if (!allOk) {
@@ -3816,7 +3875,7 @@ function loadLevel(idx, keepHashClean = true) {
   levelIndex = Math.max(0, Math.min(LEVELS.length - 1, idx));
   customTargetBlocks = null;
   appState.lastLevel = levelIndex + 1;
-  saveState();
+  saveState({ lastLevel: appState.lastLevel });
   const saved = levelDrafts.get(levelIndex);
   if (saved) {
     voxels = new Uint8Array(saved.voxels);
@@ -3964,6 +4023,20 @@ function buildSharePayload() {
   return { url: `${base}#p=${encodeVoxels(blocks)}`, toastKey: 'shareCopied' };
 }
 
+function copyLocally(value) {
+  const box = document.createElement('textarea');
+  const focus = document.activeElement;
+  box.value = value;
+  box.readOnly = true;
+  box.style.cssText = 'position:fixed;top:0;opacity:0';
+  document.body.append(box);
+  try {
+    box.select();
+    return document.execCommand('copy');
+  } catch { return false; }
+  finally { box.remove(); focus?.focus({ preventScroll: true }); }
+}
+
 el('shareBtn').onclick = async () => {
   const payload = buildSharePayload();
   if (!payload) {
@@ -3977,6 +4050,7 @@ el('shareBtn').onclick = async () => {
       return;
     } catch {}
   }
+  if (copyLocally(payload.url)) return showToast(tr(payload.toastKey));
   const input = el('shareInput');
   input.value = payload.url;
   el('shareDialog').showModal();
@@ -3988,11 +4062,11 @@ el('shareBtn').onclick = async () => {
 el('help').onclick = () => el('helpDialog').showModal();
 el('soundToggle').onchange = () => {
   appState.sound = el('soundToggle').checked;
-  saveState();
+  saveState({ sound: appState.sound });
 };
 el('guideToggle').onchange = () => {
   appState.guide = el('guideToggle').checked;
-  saveState();
+  saveState({ guide: appState.guide });
   updateUI();
 };
 

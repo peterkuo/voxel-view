@@ -77,13 +77,63 @@ function loadState() {
   }
 }
 
-function saveState() {
-  try {
-    localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(appState));
-  } catch {
-    // Ignore storage quota or restricted-mode errors.
-  }
+// A page writes only its own change. Never copy its old set of wins back.
+function mergeProgress(data, change, completed) {
+  const previous = data?.schemaVersion === 1 ? data : {};
+  const solved = new Set(Array.isArray(previous.solvedLevels) ? previous.solvedLevels : []);
+  if (completed != null) solved.add(completed);
+  return { ...previous, schemaVersion: 1, ...change,
+    solvedLevels: LEVELS.filter(level => solved.has(level.id)).map(level => level.id) };
 }
+
+function saveState(change, completed) {
+  function commit() {
+    try {
+      let data;
+      try { data = JSON.parse(localStorage.getItem(STORAGE_STATE_KEY)); } catch {}
+      const next = mergeProgress(data, change, completed);
+      // Clearing the record ends a generation, including delayed storage events.
+      if (!navigator.locks?.request && !next.generation) {
+        next.generation = Date.now().toString(36) + Math.random().toString(36);
+      }
+      localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(next));
+      updateProgress(next.solvedLevels);
+    } catch { /* Keep the current puzzle playable in restricted storage. */ }
+  }
+  if (navigator.locks?.request) navigator.locks.request(STORAGE_STATE_KEY, commit).catch(commit);
+  else commit();
+}
+
+function updateProgress(ids) {
+  appState.solvedLevels = ids;
+  el('solvedProgress').textContent = ids.length + ' / ' + LEVELS.length;
+  if (el('levelDialog').open) renderLevelGrid();
+}
+
+window.addEventListener('storage', event => {
+  if (event.key !== null && event.key !== STORAGE_STATE_KEY) return;
+  try {
+    const data = JSON.parse(localStorage.getItem(STORAGE_STATE_KEY));
+    // Older engines without Web Locks may race another read/modify/write.
+    // Reconcile only the incoming operation, never this tab's stale snapshot.
+    if (!navigator.locks?.request && event.newValue && data) {
+      const incoming = JSON.parse(event.newValue);
+      if (!data.generation || incoming.generation !== data.generation) {
+        updateProgress(mergeProgress(data, {}).solvedLevels);
+        return;
+      }
+      const added = mergeProgress(incoming, {}).solvedLevels;
+      const missing = added.filter(id => !data.solvedLevels?.includes(id));
+      if (missing.length) {
+        const merged = missing.reduce((row, id) => mergeProgress(row, {}, id), data);
+        localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(merged));
+        updateProgress(merged.solvedLevels);
+        return;
+      }
+    }
+    updateProgress(mergeProgress(data, {}).solvedLevels);
+  } catch {}
+});
 
 loadState();
 
@@ -109,6 +159,10 @@ let solved = false;
 let solvedCelebrated = false;
 let toastTimer = 0;
 let audioCtx = null;
+window.addEventListener('pagehide', () => {
+  if (audioCtx) audioCtx.close().catch(() => {});
+  audioCtx = null;
+});
 
 function hasUnsavedWork() {
   return countBlocks() > 0 && !solved;
@@ -248,7 +302,7 @@ function saveCurrentDraft() {
       undoStack: undoStack.map(s => new Uint8Array(s))
     };
     appState.freeDraft = getBlocks();
-    saveState();
+    saveState({ freeDraft: appState.freeDraft });
   } else if (mode === 'challenge') {
     levelDrafts.set(levelIndex, {
       voxels: new Uint8Array(voxels),
@@ -264,7 +318,7 @@ function syncFreeDraft() {
     undoStack: undoStack.map(s => new Uint8Array(s))
   };
   appState.freeDraft = getBlocks();
-  saveState();
+  saveState({ freeDraft: appState.freeDraft });
 }
 
 function getBlocks() {
@@ -550,7 +604,7 @@ function updateUI() {
       const id = LEVELS[levelIndex].id;
       if (!appState.solvedLevels.includes(id)) {
         appState.solvedLevels.push(id);
-        saveState();
+        saveState({}, id);
       }
     }
   } else if (!allOk) {
@@ -1056,7 +1110,7 @@ function loadLevel(idx, keepHashClean = true) {
   levelIndex = Math.max(0, Math.min(LEVELS.length - 1, idx));
   customTargetBlocks = null;
   appState.lastLevel = levelIndex + 1;
-  saveState();
+  saveState({ lastLevel: appState.lastLevel });
   const saved = levelDrafts.get(levelIndex);
   if (saved) {
     voxels = new Uint8Array(saved.voxels);
@@ -1204,6 +1258,20 @@ function buildSharePayload() {
   return { url: `${base}#p=${encodeVoxels(blocks)}`, toastKey: 'shareCopied' };
 }
 
+function copyLocally(value) {
+  const box = document.createElement('textarea');
+  const focus = document.activeElement;
+  box.value = value;
+  box.readOnly = true;
+  box.style.cssText = 'position:fixed;top:0;opacity:0';
+  document.body.append(box);
+  try {
+    box.select();
+    return document.execCommand('copy');
+  } catch { return false; }
+  finally { box.remove(); focus?.focus({ preventScroll: true }); }
+}
+
 el('shareBtn').onclick = async () => {
   const payload = buildSharePayload();
   if (!payload) {
@@ -1217,6 +1285,7 @@ el('shareBtn').onclick = async () => {
       return;
     } catch {}
   }
+  if (copyLocally(payload.url)) return showToast(tr(payload.toastKey));
   const input = el('shareInput');
   input.value = payload.url;
   el('shareDialog').showModal();
@@ -1228,11 +1297,11 @@ el('shareBtn').onclick = async () => {
 el('help').onclick = () => el('helpDialog').showModal();
 el('soundToggle').onchange = () => {
   appState.sound = el('soundToggle').checked;
-  saveState();
+  saveState({ sound: appState.sound });
 };
 el('guideToggle').onchange = () => {
   appState.guide = el('guideToggle').checked;
-  saveState();
+  saveState({ guide: appState.guide });
   updateUI();
 };
 

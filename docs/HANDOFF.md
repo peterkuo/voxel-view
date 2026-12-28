@@ -56,3 +56,10 @@ node tools/publish-app.mjs voxel-view --publish --queue
 - 目前為 `v001 · Beta` 初版；下一步建議以 iPhone/iPad 與 Android 實機試玩全 12 關，收集學童對於「拖曳旋轉靈敏度、紅土多餘框辨識度、提示顯示方式」的回饋，並於轉正前執行 5 角色黑盒假人驗貨（Persona QA）。
 
 - 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## 2026-12-28 · v004 · 修繕交接
+
+- 舊分頁用整份快照覆寫過關進度。依 R204 分開寫入關卡位置與偏好，在 Web Locks 鎖內重讀並按關卡合併，其他分頁同步進度。兩頁先開，正反順序完成 01／02、重整、清除後再改偏好。離頁回收音訊。說明內選語言、離線複製回退。另測單頁、雙頁並行完成相同或不同關卡。無 Web Locks 時比對存檔世代，測清除後寫入偏好再收到舊事件。
+- 保留 v003 歷史及原有語系，修復版僅本機提交。待獨立驗收通過後由發布員更新 Pages 與上架。
+- verify 與回歸 21 項通過，strict lint 0 error / 0 warn，smoke 8/8。Edge 1280×800、390×844 觸控模擬與單檔截圖，2.1 內評 93 分，零 P0／P1。
+- R105、R110、R099、R053、R203 通過。首關點中央格即完成，雙頁正反與並行過關重載同步。下一關高 44px，實點上下緣皆可切關。另停用 Web Locks 後測清除再收舊事件，進度維持零。
